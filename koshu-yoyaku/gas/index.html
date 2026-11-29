@@ -184,6 +184,7 @@ td.locked .m{background:#64748b!important;color:#fff}
     <!-- 1 教室 -->
     <div id="p1">
       <div class="tip"><span class="i">💡</span><span>各タームで時間枠を<b>2つずつ</b>、合計6枠お選びいただけます。<br><b>日程を変更したいときは、もう一度このページからお申し込みください。</b>前回の内容が表示されるので、変えたい枠だけ選び直せます。</span></div>
+      <div class="banner warn"><span>⚠️</span><span>継続お申込書で<b>「本講座スタート」</b>を選ばれた方は、このページからのお申し込みは<b>不要</b>です。高校準備講座から始める方のみお申し込みください。</span></div>
       <div class="h">受講を希望する教室 <span class="req">必須</span></div>
       <div class="rooms" id="rooms"></div>
     </div>
@@ -192,7 +193,7 @@ td.locked .m{background:#64748b!important;color:#fff}
     <div id="p2" class="hidden">
       <div class="roomchip" id="roomName1"></div>
       <div class="h">生徒さんの情報</div>
-      <ul class="rule" style="margin-top:-6px"><li>お申し込み済みの方は、前回と同じお名前・メールアドレス・電話番号を入力してください（このうち2つが同じなら、前回のお申し込みを呼び出します）。</li></ul>
+      <ul class="rule" style="margin-top:-6px"><li>お申し込み済みの方は、前回と同じお名前・メールアドレス・電話番号を入力してください（お名前と、メールアドレスか電話番号が同じなら、前回のお申し込みを呼び出します）。</li></ul>
       <div class="field"><label for="student">生徒氏名 <span class="req">必須</span></label><input id="student" autocomplete="name" placeholder="例：東 太郎"></div>
       <div class="field"><label for="home">お通いの教室 <span class="req">必須</span></label><select id="home" onchange="$('homeOtherBox').classList.toggle('hidden',this.value!=='その他')"><option value="">選択してください</option><option>東セミかず家教室</option><option>かず家Passion教室</option><option>明野アクロス教室</option><option>明野Passion教室</option><option>わさだDesaki教室</option><option>わさだPassion+教室</option><option>南大分Passion教室</option><option>東セミ滝尾教室</option><option>坂ノ市Passion教室</option><option>大在Passion教室</option><option>判田Passion教室</option><option>森町Passion教室</option><option>別府Passion教室</option><option>別府鶴見丘Passion教室</option><option value="一般生">一般生（教室に通っていない方）</option><option>その他</option></select>
         <div id="homeOtherBox" class="hidden" style="margin-top:8px"><input id="homeOther" placeholder="例：〇〇教室"><p class="note">※教室名をご記入ください。</p></div></div>
@@ -272,7 +273,7 @@ function load(first){
       : d.prev&&d.prev.otherRoom ? '<div class="banner warn"><span>⚠️</span><span>以前のお申し込み（'+esc(d.prev.otherRoom)+'）は、今回のお申し込みで取り消されます。</span></div>' : '';
     const o=d.terms.findIndex((t,i)=>!t.closed&&picks[i].length<d.pick); term=o<0?Math.max(0,d.terms.findIndex(t=>!t.closed)):o;
     render(); })
-    .withFailureHandler(e=>alert(e.message)).getSlots(room, who());
+    .withFailureHandler(e=>{ console.error(e); $('grid').innerHTML='<div class="closedmsg"><b>読み込みできませんでした</b>混み合っている可能性があります。少し時間をおいて、ページを開き直してください。</div>'; }).getSlots(room, who());
 }
 function setView(v){ view=v; shownTerm=-1; $('vList').classList.toggle('on',v==='list'); $('vGrid').classList.toggle('on',v==='grid'); render(); }
 
@@ -376,8 +377,9 @@ function send(){
         $('doneTtl').textContent=r.replaced?'日程の変更を受け付けました':'お申し込みを受け付けました';
         $('doneMsg').textContent=r.replaced?'以前のお申し込みを取り消し、今回の内容に変更しました。受付内容をメールでお送りしました。':'ご入力のメールアドレスに受付内容をお送りしました。';
         show(5); }
+      else if(r.busy){ $('err').textContent=r.msg; }
       else { alert(r.msg); show(3); load(false); } })
-    .withFailureHandler(e=>{ b.disabled=false; b.textContent='この内容で申し込む'; $('err').textContent=e.message; })
+    .withFailureHandler(e=>{ b.disabled=false; b.textContent='この内容で申し込む'; console.error(e); $('err').textContent='送信できませんでした。混み合っている可能性があります。少し時間をおいて、もう一度押してください。'; })
     .submit(f);
 }
 </script></body></html>

@@ -3,7 +3,8 @@
  * 教室・日程・時限・定員はすべて「定員」シートから読み込みます。
  * 申込は「申込」シートに1人1行で保存し、教室ごとのブース表シートも自動で作り直します。
  *
- * ・氏名／メール／電話番号のうち2つ以上が同じ申込は「同じ人」とみなし、
+ * ・氏名が同じで、さらにメールか電話番号のどちらかが同じ申込は「同じ人」とみなし、
+ *   （兄弟で保護者のメール・電話が同じでも、氏名が違えば別の人として扱います）
  *   以前の申込を消して今回の内容に置き換えます（空いた枠は他の人が申し込めます）。
  * ・各枠は開始時刻の24時間前で受付終了（選択不可）になります。
  *   締切を過ぎた枠は「受講確定」として、日程変更のときも自動で引き継ぎます。
@@ -113,13 +114,15 @@ function readApps_() {
   };
 }
 
-// 氏名・メール・電話番号のうち2つ以上が一致する申込の行番号（0始まり）
+// 氏名が一致し、さらにメールか電話番号のどちらかが一致する申込の行番号（0始まり）
+// （兄弟は保護者のメール・電話が同じになるので、氏名の一致を必ず条件にする）
 function findSameUser_(apps, who) {
   const me = [normName_(who.student), normMail_(who.email), normTel_(who.tel)];
   const res = [];
+  if (!me[0]) return res;
   apps.rows.forEach((r, i) => {
     const it = [normName_(r[apps.name]), normMail_(r[apps.mail]), normTel_(r[apps.tel])];
-    if (me.filter((x, k) => x && x === it[k]).length >= 2) res.push(i);
+    if (me[0] === it[0] && ((me[1] && me[1] === it[1]) || (me[2] && me[2] === it[2]))) res.push(i);
   });
   return res;
 }
@@ -166,7 +169,8 @@ function getSlots(roomIdx, who) {
 
 function submit(f) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
+  // 申込が集中して順番が回ってこないときは、英語のエラーではなく案内を返す
+  if (!lock.tryLock(30000)) return {ok: false, busy: true, msg: 'ただいま混み合っています。少し時間をおいて、もう一度「この内容で申し込む」を押してください。'};
   try {
     const m = readMaster_(), roomName = m.rooms[f.classroom];
     const name = normName_(f.student), mail = String(f.email || '').trim(), tel = normTel_(f.tel);
